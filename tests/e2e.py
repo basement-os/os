@@ -90,7 +90,8 @@ class Test:
         backup = (await self.until("upload", lambda: self.uploaded()))[0]
         with contextlib.suppress(aiohttp.ServerDisconnectedError):  # Home Assistant stops for it
             await self.call("POST", "/api/onboarding/backup/restore", {
-                "agent_id": "hassio.local", "backup_id": backup["backup_id"], "password": os.environ.get("E2E_PASSWORD"),
+                "agent_id": "hassio.local", "backup_id": backup["backup_id"],
+                **({"password": os.environ["E2E_PASSWORD"]} if os.environ.get("E2E_PASSWORD") else {}),
                 "restore_addons": [a["slug"] for a in backup["addons"]], "restore_database": True,
                 "restore_folders": backup["folders"]}, timeout=aiohttp.ClientTimeout(total=1800))
 
