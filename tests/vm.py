@@ -15,38 +15,54 @@ OVMF = Path("/usr/share/OVMF")
 
 
 class VM:
-    def __init__(self, image: Path, work: Path, disk_size: str = "16G"):
+    def __init__(self, image: Path, work: Path, disk_size: str = "16G", *, reuse: bool = False,
+                 memory: str = "2G", cpus: int = 2, network: str = "user,model=virtio-net-pci",
+                 usb_stick: Path | None = None):
         work.mkdir(parents=True, exist_ok=True)
         self.log_path = work / "serial.log"
         self.sock_path = work / "serial.sock"
         self.disk = work / "disk.raw"
         self.vars = work / "vars.fd"
-        subprocess.run(["cp", "--sparse=always", image, self.disk], check=True)
-        subprocess.run(["truncate", "-s", disk_size, self.disk], check=True)
-        shutil.copy(OVMF / "OVMF_VARS_4M.fd", self.vars)
+        self.usb_stick = usb_stick  # the disk starts empty and the VM boots from this image
+        self.memory, self.cpus, self.network = memory, cpus, network
+        if not (reuse and self.disk.exists()):
+            self.disk.unlink(missing_ok=True)
+            if not usb_stick:
+                subprocess.run(["cp", "--sparse=always", image, self.disk], check=True)
+            subprocess.run(["truncate", "-s", disk_size, self.disk], check=True)
+            shutil.copy(OVMF / "OVMF_VARS_4M.fd", self.vars)
         self.buf = ""
         self.proc = None
 
     def start(self):
         self.sock_path.unlink(missing_ok=True)
+        stick = ["-device", "qemu-xhci", "-drive", f"if=none,id=stick,format=raw,snapshot=on,file={self.usb_stick}",
+                 "-device", "usb-storage,drive=stick,removable=on,bootindex=0"] if self.usb_stick else []
         self.proc = subprocess.Popen([
-            "qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "2", "-m", "2G",
+            "qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", str(self.cpus), "-m", self.memory,
             "-display", "none", "-monitor", "none",
             "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE_4M.fd",
             "-drive", f"if=pflash,format=raw,file={self.vars}",
             "-drive", f"if=virtio,format=raw,file={self.disk},discard=unmap",
-            "-nic", "user,model=virtio-net-pci",
+            "-nic", self.network,
             "-device", "virtio-rng-pci",
             "-chardev", f"socket,id=s0,path={self.sock_path},server=on,wait=off,logfile={self.log_path}",
-            "-serial", "chardev:s0",
+            "-serial", "chardev:s0", *stick,
         ])
         for _ in range(100):
-            if self.sock_path.exists():
+            self.sock = socket.socket(socket.AF_UNIX)
+            try:
+                self.sock.connect(str(self.sock_path))
                 break
-            time.sleep(0.1)
-        self.sock = socket.socket(socket.AF_UNIX)
-        self.sock.connect(str(self.sock_path))
+            except OSError:  # QEMU does not listen yet
+                self.sock.close()
+                if self.proc.poll() is not None:
+                    raise RuntimeError("QEMU did not start") from None
+                time.sleep(0.1)
         self.sock.settimeout(0.5)
+
+    def send(self, text: str):
+        self.sock.sendall(f"{text}\n".encode())
 
     def expect(self, pattern: str, timeout: float) -> re.Match:
         end = time.monotonic() + timeout
@@ -63,6 +79,14 @@ class VM:
             if not data:
                 raise RuntimeError("QEMU exited")
             self.buf += data.decode(errors="replace")
+
+    def drain(self):
+        """Throw away output, so that the guest never waits for a reader."""
+        try:
+            self.sock.recv(65536)
+        except TimeoutError:
+            pass
+        self.buf = ""
 
     def login(self, timeout: float = 120):
         self.expect(r"login: ", timeout)

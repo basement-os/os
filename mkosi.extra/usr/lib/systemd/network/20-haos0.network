@@ -1,0 +1,9 @@
+[Match]
+Name=haos0
+
+[Network]
+Bridge=br0
+LinkLocalAddressing=no
+
+[Link]
+RequiredForOnline=no

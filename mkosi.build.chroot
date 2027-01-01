@@ -1,0 +1,13 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# Build NVIDIA's open kernel modules for the kernel of the image. Kernel and driver always ship together.
+set -euo pipefail
+kernel=$(basename /usr/src/linux-headers-*-amd64 | sed 's/^linux-headers-//')
+[ -d "/usr/lib/modules/$kernel/kernel" ] || { echo "headers and kernel differ: $kernel" >&2; exit 1; }
+target=$DESTDIR/usr/lib/modules/$kernel/updates/dkms
+mkdir -p "$target"
+if ! ls "/usr/lib/modules/$kernel"/updates/dkms/nvidia.ko* >/dev/null 2>&1; then
+    dkms autoinstall -k "$kernel" || { cat /var/lib/dkms/*/*/build/make.log; exit 1; }
+fi
+cp "/usr/lib/modules/$kernel"/updates/dkms/nvidia*.ko* "$target"
+ls -l "$target"

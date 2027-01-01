@@ -44,6 +44,7 @@ def main():
     try:
         vm.login()
         check(f"{case}: starts with {OLD}", version(vm) == OLD)
+        vm.run("systemctl mask --now basement-haos-setup.service", check=False)  # this test needs no Home Assistant
         vm.run("echo kept > /etc/test-marker; echo kept > /var/lib/test-marker")
         # Point the shipped update definitions at the local release server.
         url = f"http://10.0.2.2:{server.server_port}/"

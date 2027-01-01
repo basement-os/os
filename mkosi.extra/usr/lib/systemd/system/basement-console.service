@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Status screen
+After=systemd-user-sessions.service
+Conflicts=getty@tty1.service
+Before=getty@tty1.service
+
+[Service]
+Environment=PYTHONPATH=/usr/lib/basement
+ExecStart=/usr/bin/python3 -m basement_agent.console
+StandardInput=tty
+StandardOutput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

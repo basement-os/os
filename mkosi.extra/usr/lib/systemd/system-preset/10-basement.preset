@@ -1,7 +1,27 @@
 enable systemd-networkd.service
+disable systemd-networkd-wait-online.service
 enable systemd-resolved.service
 enable systemd-timesyncd.service
-enable systemd-boot-check-no-failures.service
-# Updates are started by the Basement agent, never by a timer.
+enable docker.service
+enable basement-agent.service
+enable basement-console.service
+enable basement-haos.service
+enable basement-haos-setup.service
+enable basement-health.service
+# Started by the agent when somebody adds a key.
+disable ssh.service
+disable ssh.socket
+# Updates are started by the agent, never by a timer. The services are listed as well: enabling them also enables
+# their timers.
+disable systemd-sysupdate.service
+disable systemd-sysupdate-reboot.service
 disable systemd-sysupdate.timer
 disable systemd-sysupdate-reboot.timer
+# The agent sets up NVIDIA cards, because these units fail on hosts without one.
+disable nvidia-cdi-refresh.path
+disable nvidia-cdi-refresh.service
+disable nvidia-persistenced.service
+# There is no package manager in use and no LVM.
+disable dpkg-db-backup.timer
+disable e2scrub_all.timer
+disable e2scrub_reap.service

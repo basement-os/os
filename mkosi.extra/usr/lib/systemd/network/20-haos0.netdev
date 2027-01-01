@@ -1,0 +1,8 @@
+[NetDev]
+Name=haos0
+Kind=tap
+
+[Tap]
+User=basement-vm
+Group=basement-vm
+VNetHeader=yes

@@ -1,0 +1,6 @@
+{
+  "features": {"cdi": true},
+  "cdi-spec-dirs": ["/etc/cdi", "/run/cdi"],
+  "log-driver": "local",
+  "live-restore": true
+}

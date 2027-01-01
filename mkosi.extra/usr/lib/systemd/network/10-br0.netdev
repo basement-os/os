@@ -1,0 +1,5 @@
+[NetDev]
+Name=br0
+Kind=bridge
+# Take over the address of the network card, so DHCP reservations work as printed on the device.
+MACAddress=none

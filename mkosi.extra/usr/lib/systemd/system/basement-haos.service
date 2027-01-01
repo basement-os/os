@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Home Assistant OS
+ConditionPathExists=/var/lib/basement/haos/disk.raw
+After=network.target systemd-networkd.service
+StartLimitIntervalSec=0
+
+[Service]
+User=basement-vm
+Group=basement-vm
+RuntimeDirectory=basement-vm
+Environment=PYTHONPATH=/usr/lib/basement PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m basement_agent.haos run
+ExecStop=/usr/bin/python3 -m basement_agent.haos stop
+# Home Assistant OS also powers the VM off for its own restarts.
+Restart=always
+RestartSec=3
+TimeoutStopSec=180
+KillMode=mixed
+OOMScoreAdjust=-500
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/basement/haos
+
+[Install]
+WantedBy=multi-user.target

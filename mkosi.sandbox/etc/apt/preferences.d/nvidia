@@ -1,0 +1,4 @@
+# Stay on one driver branch. 595 supports the GTX 16 series and everything newer.
+Package: *nvidia* libcuda* libnvcuvid1
+Pin: version 595.*
+Pin-Priority: 900

@@ -1,0 +1,8 @@
+# Connect only one cable: two ports of this host on the same switch form a loop.
+[Match]
+Type=ether
+Kind=!*
+
+[Network]
+Bridge=br0
+LinkLocalAddressing=no

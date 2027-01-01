@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Basement OS $IMAGE_VERSION\"/" /usr/lib/os-release
+echo basement > /etc/hostname
+# Host keys have to be unique: ssh.service creates them on first start.
+rm -f /etc/ssh/ssh_host_*
+python3 -m compileall -q /usr/lib/basement

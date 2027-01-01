@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Basement agent
+Wants=docker.service
+After=docker.service network.target
+
+[Service]
+Type=notify
+Environment=PYTHONPATH=/usr/lib/basement PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m basement_agent
+Restart=always
+RestartSec=3
+TimeoutStartSec=180
+# When the host shuts down, the agent stops the apps first.
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

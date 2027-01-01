@@ -1,0 +1,4 @@
+# Apply the bridge settings as soon as the module that provides them appears.
+ACTION=="add", SUBSYSTEM=="module", KERNEL=="br_netfilter", RUN+="/usr/lib/systemd/systemd-sysctl --prefix=/net/bridge"
+# The VM process may open USB devices. The agent decides which ones it gets.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{bDeviceClass}!="09", GROUP="basement-vm", MODE="0660"

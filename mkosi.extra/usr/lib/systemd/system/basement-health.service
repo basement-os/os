@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# A new version only counts as good when the agent and Docker run. Otherwise the host falls back.
+[Unit]
+Description=Check that this version works
+Before=boot-complete.target
+OnFailure=basement-boot-failed.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'until systemctl is-active --quiet docker.service && systemctl is-active --quiet basement-agent.service; do sleep 2; done'
+TimeoutStartSec=300
+
+[Install]
+RequiredBy=boot-complete.target

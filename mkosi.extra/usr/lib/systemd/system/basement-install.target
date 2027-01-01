@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Basement OS installer
+Requires=basic.target
+Wants=basement-install@tty1.service basement-install@ttyS0.service
+After=basic.target
+AllowIsolate=yes
