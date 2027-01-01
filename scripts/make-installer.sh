@@ -6,6 +6,7 @@
 # The extra boot entry exists on the stick only. A second profile inside the kernel image would be simpler, but
 # systemd-boot 257 cannot tell profiles apart while it counts boot attempts.
 set -euo pipefail
+[ $# = 2 ] || { echo "Usage: $0 <basement_VERSION.raw> <installer.img>" >&2; exit 1; }
 image=$2
 cp --sparse=always "$1" "$image"
 # First sector of the first partition, the ESP: an entry of the partition table in sector 2

@@ -1,0 +1,7 @@
+# A bridge takes the lowest address of its ports. This high one leaves br0 the address of the network card.
+[Match]
+OriginalName=haos0
+
+[Link]
+MACAddressPolicy=none
+MACAddress=fe:ba:5e:00:00:01

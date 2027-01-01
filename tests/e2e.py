@@ -84,8 +84,17 @@ class Test:
         print("  paired without a code")
         states = await self.until("entities", lambda: self.states("update.basement"))
         print("  ", [s["entity_id"] for s in states])
+        # Values that need two measurements follow a little later.
+        print("  ", [s["entity_id"] for s in await self.until("network sensor", self.hardware)])
         assert "basement" in await self.ws(type="get_panels")
         assert not (await self.agent("GET", "backups"))["backups"]
+
+    async def hardware(self):
+        devices = {d["id"]: d for d in await self.ws(type="config/device_registry/list")}
+        ids = {e["entity_id"] for e in await self.ws(type="config/entity_registry/list")
+               if e["platform"] == "basement" and devices[e["device_id"]]["model"] in ("Host", "CPU", "SSD", "HDD", "GPU")}
+        found = [s for s in await self.states("sensor.") if s["entity_id"] in ids and s["state"] not in ("unknown", "unavailable")]
+        return found if any("received" in s["entity_id"] for s in found) else None
 
     async def states(self, prefix):
         return [s for s in await self.call("GET", "/api/states") if s["entity_id"].startswith(prefix)]

@@ -17,8 +17,8 @@ jobs:
       - uses: systemd/mkosi@v27.1
       - run: sudo apt-get install -y --no-install-recommends mtools debian-archive-keyring
       - run: mkosi --profile dev --incremental=no build
-      - run: scripts/make-installer.sh mkosi.output/basement_*.raw "$RUNNER_TEMP/installer.img"
+      - run: scripts/make-installer.sh "$(readlink -f mkosi.output/basement_*[0-9])" mkosi.output/installer.img
       - name: Install in a virtual machine
         run: |
           sudo chmod 666 /dev/kvm
-          mkosi --profile dev sandbox -- python3 tests/test_installer.py "$RUNNER_TEMP/installer.img" "$RUNNER_TEMP/vm"
+          mkosi --profile dev sandbox -- python3 tests/test_installer.py mkosi.output/installer.img mkosi.output/vm
