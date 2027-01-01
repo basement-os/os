@@ -3,7 +3,7 @@
 """End-to-end test against a fresh VM started with dev-vm.py.
 
 Goes the way of a user: create the first account in Home Assistant, accept the discovered Basement host, install apps.
-Usage: e2e.py [STEP ...]   Steps: onboard pair app ingress. Default: all. The login is kept in the file named by E2E_STATE.
+Usage: e2e.py [STEP ...]   Steps: onboard pair app ingress models. Default: all. The login is kept in the file named by E2E_STATE.
 """
 import asyncio
 import json
@@ -143,12 +143,33 @@ class Test:
             assert r.status == 401, r.status
         print("  closed without a session")
 
+    async def models(self):
+        """Models from Hugging Face become agents, speech-to-text and text-to-speech without any setup by the user."""
+        slug = "9e8ff415_models"
+        await self.install(slug)
+        base = (await self.call("POST", f"/api/basement/ingress/{slug}"))["url"].rstrip("/") + "/api"
+        await self.until("interface", lambda: self.call("GET", f"{base}/state"), 60)
+        for model in ({"kind": "llm", "repo": "unsloth/Qwen3-0.6B-GGUF", "variant": "Q4_K_M"},
+                      {"kind": "stt", "repo": "Systran/faster-whisper-tiny"}, {"kind": "tts", "voice": "de_DE-thorsten-low"}):
+            await self.call("POST", f"{base}/models", model)
+
+        async def agents():
+            found = {k: await self.states(f"{k}.") for k in ("conversation", "ai_task", "stt", "tts")}
+            agent = next((s["entity_id"] for s in found["conversation"] if "qwen3" in s["entity_id"]), None)
+            return agent if agent and all(found.values()) else None
+        agent = await self.until("agents", agents, 600)
+        answer = await self.call("POST", "/api/conversation/process", {"text": "Say hello.", "agent_id": agent},
+                                 timeout=aiohttp.ClientTimeout(total=300))
+        text = answer["response"]["speech"]["plain"]["speech"]
+        print("  answer:", text[:100])
+        assert answer["response"]["response_type"] != "error", answer
+
 
 async def main():
     jar = aiohttp.CookieJar(unsafe=True)  # accept cookies from an IP address
     async with aiohttp.ClientSession(cookie_jar=jar, timeout=aiohttp.ClientTimeout(total=60)) as session:
         test = Test(session)
-        for step in sys.argv[1:] or ["onboard", "pair", "app", "ingress"]:
+        for step in sys.argv[1:] or ["onboard", "pair", "app", "ingress", "models"]:
             print(step, flush=True)
             if step != "onboard" and not test.token:
                 await test.login()
