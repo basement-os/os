@@ -3,10 +3,11 @@ disable systemd-networkd-wait-online.service
 enable systemd-resolved.service
 enable systemd-timesyncd.service
 enable docker.service
+enable bluetooth.service
+enable basement-audio.service
 enable basement-agent.service
 enable basement-console.service
-enable basement-haos.service
-enable basement-haos-setup.service
+enable basement-disk.service
 enable basement-health.service
 # Started by the agent when somebody adds a key.
 disable ssh.service
@@ -21,6 +22,17 @@ disable systemd-sysupdate-reboot.timer
 disable nvidia-cdi-refresh.path
 disable nvidia-cdi-refresh.service
 disable nvidia-persistenced.service
+# The agent reads the state of the drives itself, and starts a service for each wireless card in use.
+disable smartmontools.service
+disable smartd.service
+disable wpa_supplicant.service
+# Only needed for NFS servers of other kinds. Mounts start what they need.
+disable nfs-blkmap.service
+disable rpcbind.service
+disable rpcbind.socket
+# One sound server for the whole host instead of one per user.
+disable pulseaudio.service
+disable pulseaudio.socket
 # There is no package manager in use and no LVM.
 disable dpkg-db-backup.timer
 disable e2scrub_all.timer

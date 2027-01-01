@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Data on another disk
+ConditionPathExists=/var/lib/basement-disk.json
+Before=docker.service basement-agent.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PYTHONPATH=/usr/lib/basement PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -m basement_agent.datadisk
+# Copying hundreds of gigabytes takes hours.
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

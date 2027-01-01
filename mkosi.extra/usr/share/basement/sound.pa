@@ -1,0 +1,9 @@
+# Sound cards appear and disappear by themselves. Containers reach the server through the socket.
+load-module module-device-restore
+load-module module-stream-restore
+load-module module-card-restore
+load-module module-default-device-restore
+load-module module-udev-detect
+load-module module-native-protocol-unix auth-anonymous=1 socket=/run/audio/pulse.sock
+load-module module-always-sink
+load-module module-switch-on-port-available

@@ -3,6 +3,8 @@
 [Unit]
 Description=Check that this version works
 Before=boot-complete.target
+# Moving the data to another disk may take hours and is no failure.
+After=basement-disk.service
 OnFailure=basement-boot-failed.service
 
 [Service]

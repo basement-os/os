@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Sound for Home Assistant and apps
+After=systemd-tmpfiles-setup.service systemd-udevd.service
+
+[Service]
+User=pulse
+Group=pulse
+SupplementaryGroups=audio
+StateDirectory=basement-audio
+RuntimeDirectory=basement-audio
+Environment=HOME=%S/basement-audio PULSE_STATE_PATH=%S/basement-audio PULSE_RUNTIME_PATH=%t/basement-audio
+ExecStart=/usr/bin/pulseaudio --daemonize=no --use-pid-file=no --exit-idle-time=-1 --disallow-exit --realtime=no -n --file=/usr/share/basement/sound.pa
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/run/audio
+
+[Install]
+WantedBy=multi-user.target

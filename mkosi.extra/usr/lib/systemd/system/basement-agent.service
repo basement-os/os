@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 [Unit]
 Description=Basement agent
-Wants=docker.service
-After=docker.service network.target
+Wants=docker.service basement-audio.service
+Requires=basement-disk.service
+After=docker.service basement-disk.service basement-audio.service network.target
 
 [Service]
 Type=notify
@@ -11,8 +12,8 @@ ExecStart=/usr/bin/python3 -m basement_agent
 Restart=always
 RestartSec=3
 TimeoutStartSec=180
-# When the host shuts down, the agent stops the apps first.
-TimeoutStopSec=150
+# When the host shuts down, the agent stops the apps and Home Assistant first. Home Assistant may take four minutes.
+TimeoutStopSec=300
 
 [Install]
 WantedBy=multi-user.target

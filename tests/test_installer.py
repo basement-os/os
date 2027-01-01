@@ -41,15 +41,13 @@ try:
     vm.start()
     vm.login()
     step("started from the disk")
-    vm.run("systemctl stop basement-haos-setup.service", check=False)
     layout = vm.run("lsblk -rno PARTLABEL,SIZE /dev/vda")
     assert "basement-data" in layout and layout.count("4G") == 2, layout
     vm.run("for i in $(seq 60); do systemctl is-active -q basement-health.service && break; sleep 1; done; "
            "systemctl is-active basement-agent.service basement-health.service")
-    # Reservations in the router only work if the bridge has the address of the network card, not that of haos0.
+    # Reservations in the router only work if the bridge has the address of the network card.
     vm.run("card=$(basename $(dirname $(ls -d /sys/class/net/*/device | head -1))); "
-           "cmp /sys/class/net/br0/address /sys/class/net/$card/address && "
-           "grep ^fe: /sys/class/net/haos0/address")
+           "cmp /sys/class/net/br0/address /sys/class/net/$card/address")
     vm.run("! systemctl is-enabled systemd-sysupdate.timer systemd-sysupdate-reboot.timer")
     vm.run("ls /boot/EFI/Linux; ! ls /boot/EFI/Linux | grep -F +")
     assert "0 loaded units" in vm.run("systemctl --failed --no-pager")

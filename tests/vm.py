@@ -17,14 +17,14 @@ OVMF = Path("/usr/share/OVMF")
 class VM:
     def __init__(self, image: Path, work: Path, disk_size: str = "16G", *, reuse: bool = False,
                  memory: str = "2G", cpus: int = 2, network: str = "user,model=virtio-net-pci",
-                 usb_stick: Path | None = None):
+                 usb_stick: Path | None = None, extra: tuple[str, ...] = ()):
         work.mkdir(parents=True, exist_ok=True)
         self.log_path = work / "serial.log"
         self.sock_path = work / "serial.sock"
         self.disk = work / "disk.raw"
         self.vars = work / "vars.fd"
         self.usb_stick = usb_stick  # the disk starts empty and the VM boots from this image
-        self.memory, self.cpus, self.network = memory, cpus, network
+        self.memory, self.cpus, self.network, self.extra = memory, cpus, network, extra
         if not (reuse and self.disk.exists()):
             self.disk.unlink(missing_ok=True)
             if not usb_stick:
@@ -47,7 +47,7 @@ class VM:
             "-nic", self.network,
             "-device", "virtio-rng-pci",
             "-chardev", f"socket,id=s0,path={self.sock_path},server=on,wait=off,logfile={self.log_path}",
-            "-serial", "chardev:s0", *stick,
+            "-serial", "chardev:s0", *stick, *self.extra,
         ])
         for _ in range(100):
             self.sock = socket.socket(socket.AF_UNIX)
