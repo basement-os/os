@@ -2,7 +2,7 @@
 
 Basement OS is a minimal, immutable Linux host for Home Assistant. It runs Home Assistant OS in a virtual machine and Home Assistant apps with GPU support in containers next to it. You manage everything from Home Assistant.
 
-> **Status: early development.** Installation, pairing, apps and updates work in virtual machines. Nobody has tested the system on real hardware with NVIDIA, AMD or Intel GPUs yet. There is no signed release so far.
+> **Status: early development.** Installation, pairing, apps and updates work in virtual machines, and an NVIDIA RTX 3090 works when passed through to one. Nobody has tested an installation directly on hardware or AMD and Intel GPUs yet.
 
 Basement OS is an independent project. It is not affiliated with Home Assistant or the Open Home Foundation.
 
@@ -22,7 +22,7 @@ Basement OS is an independent project. It is not affiliated with Home Assistant 
 
 ## Installation
 
-1. Download `basement-os-installer_VERSION.img.xz` from the [releases](https://github.com/basement-os/os/releases) and write it to a USB stick, for example with balenaEtcher. As long as there is no release, build the image yourself as described below.
+1. Download `basement-os-installer_VERSION.img.xz` from the [releases](https://github.com/basement-os/os/releases) and write it to a USB stick, for example with balenaEtcher.
 2. Start the computer from the stick. Choose a disk and confirm. **The installer deletes everything on this disk.**
 3. Remove the stick and restart. The screen shows the address and the progress.
 4. Open the address of Home Assistant after a few minutes and create your account.
