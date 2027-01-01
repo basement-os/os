@@ -51,7 +51,7 @@ class Test:
                 if result := await check():
                     print(f"  {what}: {time.monotonic() - start:.0f} s", flush=True)
                     return result
-            except (aiohttp.ClientError, RuntimeError, TimeoutError, ValueError):  # ValueError: the status page
+            except (aiohttp.ClientError, AssertionError, RuntimeError, TimeoutError, ValueError):  # not ready yet
                 pass
             if time.monotonic() - start > timeout:
                 raise TimeoutError(what)
