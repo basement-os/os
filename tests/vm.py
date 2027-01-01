@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Boot a Basement OS image in QEMU and run commands over the serial console.
+
+Needs QEMU and OVMF in PATH//usr, e.g. by running inside `mkosi sandbox`.
+"""
+import re
+import shutil
+import socket
+import subprocess
+import time
+import uuid
+from pathlib import Path
+
+OVMF = Path("/usr/share/OVMF")
+
+
+class VM:
+    def __init__(self, image: Path, work: Path, disk_size: str = "16G"):
+        work.mkdir(parents=True, exist_ok=True)
+        self.log_path = work / "serial.log"
+        self.sock_path = work / "serial.sock"
+        self.disk = work / "disk.raw"
+        self.vars = work / "vars.fd"
+        subprocess.run(["cp", "--sparse=always", image, self.disk], check=True)
+        subprocess.run(["truncate", "-s", disk_size, self.disk], check=True)
+        shutil.copy(OVMF / "OVMF_VARS_4M.fd", self.vars)
+        self.buf = ""
+        self.proc = None
+
+    def start(self):
+        self.sock_path.unlink(missing_ok=True)
+        self.proc = subprocess.Popen([
+            "qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "2", "-m", "2G",
+            "-display", "none", "-monitor", "none",
+            "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}/OVMF_CODE_4M.fd",
+            "-drive", f"if=pflash,format=raw,file={self.vars}",
+            "-drive", f"if=virtio,format=raw,file={self.disk},discard=unmap",
+            "-nic", "user,model=virtio-net-pci",
+            "-device", "virtio-rng-pci",
+            "-chardev", f"socket,id=s0,path={self.sock_path},server=on,wait=off,logfile={self.log_path}",
+            "-serial", "chardev:s0",
+        ])
+        for _ in range(100):
+            if self.sock_path.exists():
+                break
+            time.sleep(0.1)
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(str(self.sock_path))
+        self.sock.settimeout(0.5)
+
+    def expect(self, pattern: str, timeout: float) -> re.Match:
+        end = time.monotonic() + timeout
+        while True:
+            if m := re.search(pattern, self.buf):
+                self.buf = self.buf[m.end():]
+                return m
+            if time.monotonic() > end:
+                raise TimeoutError(f"no match for {pattern!r}; last output:\n{self.buf[-3000:]}")
+            try:
+                data = self.sock.recv(65536)
+            except TimeoutError:
+                continue
+            if not data:
+                raise RuntimeError("QEMU exited")
+            self.buf += data.decode(errors="replace")
+
+    def login(self, timeout: float = 120):
+        self.expect(r"login: ", timeout)
+        self.sock.sendall(b"root\n")
+        self.expect(r"Password: ", 20)
+        self.sock.sendall(b"basement\n")
+        self.expect(r"# ", 20)
+        self.run("stty -echo cols 500; bind 'set enable-bracketed-paste off'; PS1= PROMPT_COMMAND=; export PAGER=cat SYSTEMD_COLORS=0; dmesg -n 1")
+
+    def run(self, cmd: str, timeout: float = 60, check: bool = True) -> str:
+        tag = uuid.uuid4().hex
+        self.sock.sendall(f"{cmd}\necho {tag[:16]}''{tag[16:]}:$?:\n".encode())
+        m = self.expect(rf"(?s)(.*?){tag}:(\d+):", timeout)
+        out = re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)", "", m[1]).replace("\r", "")
+        if check and m[2] != "0":
+            raise RuntimeError(f"{cmd!r} failed with {m[2]}:\n{out}")
+        return out
+
+    def reboot(self):
+        self.sock.sendall(b"systemctl reboot\n")
+
+    def stop(self):
+        if self.proc:
+            self.proc.kill()
+            self.proc.wait()

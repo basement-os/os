@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Mount /etc as overlay (image defaults below, local changes on the data partition)
+DefaultDependencies=no
+Requires=sysroot.mount sysroot-usr.mount
+After=sysroot.mount sysroot-usr.mount
+Before=initrd-fs.target
+ConditionPathIsDirectory=/sysroot/usr/share/factory/etc
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=mkdir -p /sysroot/etc /sysroot/var/lib/basement/etc/upper /sysroot/var/lib/basement/etc/work
+ExecStart=mount -t overlay overlay -o lowerdir=/sysroot/usr/share/factory/etc,upperdir=/sysroot/var/lib/basement/etc/upper,workdir=/sysroot/var/lib/basement/etc/work,index=off,metacopy=off /sysroot/etc

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Reboots only while systemd-boot is still counting attempts for this version,
+# so a version that was already confirmed never ends up in a reboot loop.
+[Unit]
+Description=Reboot after a failed trial boot
+DefaultDependencies=no
+ConditionPathExists=/sys/firmware/efi/efivars/LoaderBootCountPath-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+
+[Service]
+Type=oneshot
+ExecStart=sleep 10
+ExecStart=systemctl reboot --force

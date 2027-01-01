@@ -1,0 +1,7 @@
+enable systemd-networkd.service
+enable systemd-resolved.service
+enable systemd-timesyncd.service
+enable systemd-boot-check-no-failures.service
+# Updates are started by the Basement agent, never by a timer.
+disable systemd-sysupdate.timer
+disable systemd-sysupdate-reboot.timer

@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Basement OS $IMAGE_VERSION\"/" "$BUILDROOT/usr/lib/os-release"
+echo basement > "$BUILDROOT/etc/hostname"

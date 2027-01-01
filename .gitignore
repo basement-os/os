@@ -1,0 +1,8 @@
+/mkosi.output/
+/mkosi.cache/
+/mkosi.builddir/
+/mkosi.tools/
+/mkosi.local.conf
+/mkosi.key
+/mkosi.crt
+__pycache__/
