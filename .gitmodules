@@ -4,3 +4,6 @@
 [submodule "integration"]
 	path = integration
 	url = https://github.com/basement-os/integration
+[submodule "homematic"]
+	path = homematic
+	url = https://github.com/alexreinert/piVCCU

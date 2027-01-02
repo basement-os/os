@@ -11,6 +11,7 @@ Basement OS is an independent project. It is not affiliated with Home Assistant 
 - **Home Assistant without setup:** the host downloads the current version on its first start. Apps, backups, network storage, updates and repairs are on the usual pages of Home Assistant.
 - **Existing apps, unchanged:** add any Home Assistant app repository and install its apps. They get the Supervisor API, ingress, discovery and MQTT access they expect.
 - **GPUs for apps:** NVIDIA cards from the GTX 16 series on, AMD and Intel. [Our own apps](https://github.com/basement-os/apps) choose a suitable image for each vendor.
+- **Homematic radio modules:** the drivers for HmIP-RFUSB, HB-RF-USB, HB-RF-USB-2 and HB-RF-ETH are part of the image, so apps such as OpenCCU can use them. They come from [piVCCU](https://github.com/alexreinert/piVCCU) (GPL). HmIP-RFUSB has not been tested yet.
 - **Backups in the format of Home Assistant:** backups of Home Assistant OS can be restored here, and the other way round.
 - **Network and disks:** fixed addresses, wireless networks, VLANs, Samba and NFS storage, and the data on a second disk.
 - **Safe updates:** a new version goes to the second system partition. If it does not start three times in a row, the old version comes back.

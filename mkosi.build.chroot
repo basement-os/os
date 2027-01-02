@@ -1,6 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Build NVIDIA's open kernel modules for the kernel of the image. Kernel and driver always ship together.
+# Build NVIDIA's open kernel modules and the drivers for Homematic radio modules for the kernel of the image.
+# Kernel and drivers always ship together.
 set -euo pipefail
 kernel=$(basename /usr/src/linux-headers-*-amd64 | sed 's/^linux-headers-//')
 [ -d "/usr/lib/modules/$kernel/kernel" ] || { echo "headers and kernel differ: $kernel" >&2; exit 1; }
@@ -10,4 +11,13 @@ if ! ls "/usr/lib/modules/$kernel"/updates/dkms/nvidia.ko* >/dev/null 2>&1; then
     dkms autoinstall -k "$kernel" || { cat /var/lib/dkms/*/*/build/make.log; exit 1; }
 fi
 cp "/usr/lib/modules/$kernel"/updates/dkms/nvidia*.ko* "$target"
-ls -l "$target"
+
+# OpenCCU and other Homematic apps need these. Only the drivers for hardware that a PC can have.
+source=$(mktemp -d)
+cp "$SRCDIR"/homematic/kernel/{eq3_char_loop,generic_raw_uart,hb_rf_usb,hb_rf_usb_2,hb_rf_eth}.c \
+    "$SRCDIR"/homematic/kernel/*.{h,inc,include} "$source"
+printf 'obj-m += %s.o\n' eq3_char_loop generic_raw_uart hb_rf_usb hb_rf_usb_2 hb_rf_eth > "$source/Makefile"
+make -C "/usr/lib/modules/$kernel/build" M="$source" modules
+mkdir -p "$target/../homematic"
+cp "$source"/*.ko "$target/../homematic"
+ls -l "$target" "$target/../homematic"
